@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Rheographic Tank | Electric Field Mapping</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, sans-serif;
+            background: #f5f5f7;
+            color: #1d1d1f;
+            line-height: 1.5;
+        }
+
+        .header {
+            background: #ffffff;
+            border-bottom: 1px solid #e5e5e7;
+            padding: 60px 24px 40px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 48px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            margin-bottom: 12px;
+            color: #1d1d1f;
+        }
+        .header p {
+            font-size: 20px;
+            color: #6e6e73;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 24px;
+        }
+
+        .segmented {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            background: #e5e5e7;
+            padding: 4px;
+            border-radius: 12px;
+            margin-bottom: 32px;
+        }
+        .segmented-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 10px 16px;
+            font-size: 15px;
+            font-weight: 500;
+            font-family: inherit;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #6e6e73;
+        }
+        .segmented-btn:hover {
+            color: #1d1d1f;
+        }
+        .segmented-btn.active {
+            background: #ffffff;
+            color: #1d1d1f;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.25s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 28px;
+            margin-bottom: 24px;
+            border: 1px solid #e5e5e7;
+        }
+        .card h2 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            letter-spacing: -0.3px;
+        }
+        .card h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 20px 0 12px;
+            color: #1d1d1f;
+        }
+
+        .step {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            padding: 20px;
+            background: #f5f5f7;
+            border-radius: 16px;
+        }
+        .step-number {
+            width: 32px;
+            height: 32px;
+            background: #1d1d1f;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .step-content {
+            flex: 1;
+        }
+        .step-content h3 {
+            margin: 0 0 8px;
+            font-size: 18px;
+        }
+        .step-content p {
+            color: #6e6e73;
+            font-size: 15px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .hardware-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .hardware-item {
+            background: #f5f5f7;
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+            border: 1px solid #e5e5e7;
+        }
+        .hardware-item h4 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .hardware-item p {
+            font-size: 13px;
+            color: #6e6e73;
+        }
+
+        pre {
+            background: #f5f5f7;
+            padding: 16px;
+            border-radius: 12px;
+            overflow-x: auto;
+            font-size: 13px;
+            font-family: 'SF Mono', 'Courier New', monospace;
+            border: 1px solid #e5e5e7;
+            color: #1d1d1f;
+        }
+
+        ul, ol {
+            margin-left: 20px;
+            color: #6e6e73;
+        }
+        li {
+            margin: 8px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #e5e5e7;
+        }
+        th {
+            font-weight: 600;
+            color: #1d1d1f;
+        }
+
+        .simulation-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 24px;
+            border: 1px solid #e5e5e7;
+            text-align: center;
+        }
+        canvas {
+            background: #f5f5f7;
+            border-radius: 16px;
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #e5e5e7;
+        }
+        .voltage-bar {
+            background: linear-gradient(90deg, #d1d1d6, #8e8e93, #636366, #48484a, #1d1d1f);
+            height: 4px;
+            border-radius: 2px;
+            margin: 20px 0;
+            position: relative;
+        }
+        .voltage-indicator {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #1d1d1f;
+            border-radius: 50%;
+            top: -4px;
+            transition: left 0.1s linear;
+        }
+        .probe-row {
+            display: flex;
+            gap: 8px;
+            margin: 20px 0;
+        }
+        .probe-card {
+            background: #f5f5f7;
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            flex: 1;
+        }
+        .probe-voltage {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1d1d1f;
+        }
+        button {
+            background: #1d1d1f;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 980px;
+            font-size: 15px;
+            font-weight: 500;
+            font-family: inherit;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            margin: 4px;
+        }
+        button:hover {
+            opacity: 0.8;
+        }
+        .btn-secondary {
+            background: #e5e5e7;
+            color: #1d1d1f;
+        }
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #30d158;
+            border-radius: 50%;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #e5e5e7;
+            border-radius: 2px;
+            margin: 16px 0;
+            overflow: hidden;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: #1d1d1f;
+            transition: width 0.3s;
+        }
+        .footer {
+            text-align: center;
+            padding: 40px 24px;
+            border-top: 1px solid #e5e5e7;
+            color: #8e8e93;
+            font-size: 14px;
+        }
+        @media (max-width: 700px) {
+            .step { flex-direction: column; }
+            .header h1 { font-size: 32px; }
+            .probe-row { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Rheographic Tank</h1>
+    <p>Electric field mapping · IoT enabled · AI assistant</p>
+</div>
+
+<div class="container">
+    <div class="segmented">
+        <button class="segmented-btn active" data-tab="overview">Overview</button>
+        <button class="segmented-btn" data-tab="physics">Physics</button>
+        <button class="segmented-btn" data-tab="hardware">Hardware</button>
+        <button class="segmented-btn" data-tab="iot">IoT & AI</button>
+        <button class="segmented-btn" data-tab="simulation">Simulation</button>
+        <button class="segmented-btn" data-tab="guide">Guide</button>
+    </div>
+
+    <!-- Overview Tab -->
+    <div id="overview" class="tab-content active">
+        <div class="card">
+            <h2>What is this experiment?</h2>
+            <p>A rheographic tank maps electric fields between charged electrodes. A probe measures voltage at different points, revealing equipotential lines and field direction. This version is fully automated with IoT and AI.</p>
+        </div>
+        <div class="grid-2">
+            <div class="card">
+                <h2>Goals</h2>
+                <ul>
+                    <li>Understand electric fields between parallel plates</li>
+                    <li>Visualize equipotential lines</li>
+                    <li>Calculate E = –dV/dx</li>
+                    <li>Learn Faraday cage effect</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h2>How it works</h2>
+                <ol>
+                    <li>Two plates charged ±12V</li>
+                    <li>Probe array moves through water</li>
+                    <li>Voltage measured at each point</li>
+                    <li>Data → Cloud → Dashboard</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <!-- Physics Tab -->
+    <div id="physics" class="tab-content">
+        <div class="card">
+            <h2>Electric Field Fundamentals</h2>
+            <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3>Field between parallel plates</h3>
+                    <p>E = V / d = 12V / 10cm = <strong>1.2 V/cm</strong> (constant)</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3>Voltage vs position</h3>
+                    <p>V(x) = V₀ × (1 – x/d)</p>
+                    <p>At left plate (x=0): 12V | Center (x=5cm): 6V | Right plate (x=10cm): 0V</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3>Equipotential lines</h3>
+                    <p>Points with same voltage → straight lines parallel to plates. Always perpendicular to field lines.</p>
+                </div>
+            </div>
+            <div class="voltage-bar" style="margin: 24px 0;">
+                <div class="voltage-indicator" id="physicsIndicator" style="left: 50%;"></div>
+            </div>
+            <div class="probe-row">
+                <div class="probe-card">P1 (X=-4cm)<br><span class="probe-voltage">10.8V</span></div>
+                <div class="probe-card">P2 (X=-2cm)<br><span class="probe-voltage">8.4V</span></div>
+                <div class="probe-card">P3 (X=0cm)<br><span class="probe-voltage">6.0V</span></div>
+                <div class="probe-card">P4 (X=+2cm)<br><span class="probe-voltage">3.6V</span></div>
+                <div class="probe-card">P5 (X=+4cm)<br><span class="probe-voltage">1.2V</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hardware Tab - Clean General Components -->
+    <div id="hardware" class="tab-content">
+        <div class="card">
+            <h2>Hardware Components</h2>
+            <div class="hardware-grid">
+                <div class="hardware-item">
+                    <h4>Microcontroller</h4>
+                    <p>ESP32<br>WiFi + Bluetooth</p>
+                </div>
+                <div class="hardware-item">
+                    <h4>Stepper Motors</h4>
+                    <p>NEMA17<br>2 units</p>
+                </div>
+                <div class="hardware-item">
+                    <h4>Motor Drivers</h4>
+                    <p>A4988<br>2 units</p>
+                </div>
+                <div class="hardware-item">
+                    <h4>Linear Rails</h4>
+                    <p>SBR16<br>2 rails + bearings</p>
+                </div>
+                <div class="hardware-item">
+                    <h4>Servo Motor</h4>
+                    <p>Standard servo<br>Probe lifter</p>
+                </div>
+                <div class="hardware-item">
+                    <h4>ADC Converter</h4>
+                    <p>ADS1115<br>16-bit I2C</p>
+                </div>
+                <div class="hardware-item">
+                    <h4>Relay Module</h4>
+                    <p>4-channel<br>Electrode switching</p>
+                </div>
+                <div class="hardware-item">
+                    <h4>Power Supply</h4>
+                    <p>24V + 5V<br>Dual output</p>
+                </div>
+                <div class="hardware-item">
+                    <h4>Probes</h4>
+                    <p>Brass rods<br>5 units</p>
+                </div>
+                <div class="hardware-item">
+                    <h4>Tank</h4>
+                    <p>Acrylic<br>200×200mm</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Wiring Overview</h2>
+            <div class="grid-2">
+                <div>
+                    <h3>Motor Connections</h3>
+                    <pre>Stepper Left:
+  STEP → GPIO 26
+  DIR  → GPIO 27
+
+Stepper Right:
+  STEP → GPIO 14
+  DIR  → GPIO 12
+
+Drivers: A4988 in STEP/DIR mode</pre>
+                </div>
+                <div>
+                    <h3>Other Connections</h3>
+                    <pre>Servo PWM → GPIO 33
+SDA (I2C) → GPIO 21
+SCL (I2C) → GPIO 22
+Relay 1-4 → GPIO 4,16,17,18
+Limit Switches → GPIO 34,35</pre>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Mechanical Assembly</h2>
+            <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3>Frame</h3>
+                    <p>Aluminum profile or 3D printed frame, 300×300mm base</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3>Rails</h3>
+                    <p>Mount SBR16 linear rails parallel, 200mm apart</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3>Carriage</h3>
+                    <p>Fabricate carriage spanning both rails, install bearings</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h3>Belts</h3>
+                    <p>Install GT2 timing belts and pulleys on both rails</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <h3>Probes</h3>
+                    <p>Mount 5 brass probes on carriage at different X positions</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- IoT & AI Tab -->
+    <div id="iot" class="tab-content">
+        <div class="card">
+            <h2>Data Flow</h2>
+            <pre>
+ESP32 Sensors ──MQTT──▶ ThingsBoard ──Webhook──▶ n8n
+                                                    │
+                                                    ├──▶ Google Sheets
+                                                    ├──▶ Telegram Alerts
+                                                    └──▶ OpenAI AI Tutor</pre>
+            <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3>MQTT Telemetry</h3>
+                    <p>ESP32 publishes JSON to ThingsBoard broker</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3>n8n Automation</h3>
+                    <p>Logs data, detects anomalies, triggers AI</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3>AI Assistant</h3>
+                    <p>Students ask questions → GPT-4 answers instantly</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Simulation Tab -->
+    <div id="simulation" class="tab-content">
+        <div class="simulation-card">
+            <h2 style="margin-bottom: 16px;">Live Simulation</h2>
+            <canvas id="tankCanvas" width="500" height="300" style="width:100%; height:auto; max-width:500px;"></canvas>
+            <div class="voltage-bar">
+                <div class="voltage-indicator" id="simIndicator" style="left: 50%;"></div>
+            </div>
+            <div class="probe-row">
+                <div class="probe-card">P1<br><span id="v1" class="probe-voltage">0.00V</span></div>
+                <div class="probe-card">P2<br><span id="v2" class="probe-voltage">0.00V</span></div>
+                <div class="probe-card">P3<br><span id="v3" class="probe-voltage">0.00V</span></div>
+                <div class="probe-card">P4<br><span id="v4" class="probe-voltage">0.00V</span></div>
+                <div class="probe-card">P5<br><span id="v5" class="probe-voltage">0.00V</span></div>
+            </div>
+            <div class="status"><span class="status-dot"></span> <span id="simStatus">READY</span> | Y: <span id="yPos">0.0</span> cm | Progress: <span id="progress">0</span>%</div>
+            <div class="progress-bar"><div class="progress-fill" id="progressBarFill"></div></div>
+            <div>
+                <button id="startBtn">Start Scan</button>
+                <button id="homeBtn" class="btn-secondary">Home</button>
+                <button id="measureBtn" class="btn-secondary">Measure</button>
+                <button id="resetBtn" class="btn-secondary">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Guide Tab -->
+    <div id="guide" class="tab-content">
+        <div class="card">
+            <h2>Student Guide</h2>
+            <div class="step"><div class="step-number">1</div><div class="step-content"><h3>Open dashboard</h3><p>Access the web interface from any device.</p></div></div>
+            <div class="step"><div class="step-number">2</div><div class="step-content"><h3>Start scan</h3><p>Click Start Scan → probe moves automatically.</p></div></div>
+            <div class="step"><div class="step-number">3</div><div class="step-content"><h3>Observe</h3><p>Watch voltage change as probe moves.</p></div></div>
+            <div class="step"><div class="step-number">4</div><div class="step-content"><h3>Ask AI</h3><p>Type questions in chat for instant answers.</p></div></div>
+            <div class="step"><div class="step-number">5</div><div class="step-content"><h3>Export data</h3><p>Download CSV for analysis.</p></div></div>
+        </div>
+        <div class="card">
+            <h2>Teacher Guide</h2>
+            <div class="step"><div class="step-number">1</div><div class="step-content"><h3>Setup</h3><p>Assemble hardware, flash ESP32, configure ThingsBoard and n8n.</p></div></div>
+            <div class="step"><div class="step-number">2</div><div class="step-content"><h3>Calibration</h3><p>Home axes, set steps/mm, verify voltage readings.</p></div></div>
+            <div class="step"><div class="step-number">3</div><div class="step-content"><h3>Monitor</h3><p>Use Google Sheets and Telegram alerts.</p></div></div>
+        </div>
+        <div class="card">
+            <h2>Grading Rubric</h2>
+            <table>
+                <tr><th>Criteria</th><th>Points</th></tr>
+                <tr><td>Complete scan and export data</td><td>20</td></tr>
+                <tr><td>Plot V(x) and calculate E-field</td><td>25</td></tr>
+                <tr><td>Draw equipotential lines correctly</td><td>25</td></tr>
+                <tr><td>Answer lab questions</td><td>20</td></tr>
+                <tr><td>Use AI tutor effectively</td><td>10</td></tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Rheographic Tank · IoT Physics Lab</p>
+    </div>
+</div>
+
+<script>
+    // Tab switching
+    document.querySelectorAll('.segmented-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const tabId = this.getAttribute('data-tab');
+            document.querySelectorAll('.segmented-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            this.classList.add('active');
+            const activeTab = document.getElementById(tabId);
+            if (activeTab) activeTab.classList.add('active');
+        });
+    });
+
+    // Simulation
+    const canvas = document.getElementById('tankCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 500; canvas.height = 300;
+
+    let currentY = 0, isScanning = false, currentYIndex = 0;
+    const yPositions = [-4, -2.7, -1.3, 0, 1.3, 2.7, 4];
+    let voltages = [10.8, 8.4, 6.0, 3.6, 1.2];
+
+    function updateDisplay() {
+        const yFactor = (currentY + 4) / 8;
+        for (let i = 0; i < 5; i++) {
+            let base = [10.8, 8.4, 6.0, 3.6, 1.2][i];
+            let val = Math.min(12, Math.max(0, base * (0.8 + 0.4 * yFactor))).toFixed(2);
+            voltages[i] = val;
+            document.getElementById(`v${i+1}`).innerHTML = val + 'V';
+        }
+        let avg = (parseFloat(voltages[0]) + parseFloat(voltages[2]) + parseFloat(voltages[4])) / 3;
+        document.getElementById('simIndicator').style.left = (avg / 12) * 100 + '%';
+        document.getElementById('yPos').innerHTML = currentY.toFixed(1);
+    }
+
+    function drawTank() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#f5f5f7';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = '#1d1d1f';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(50, 50, 400, 200);
+        ctx.fillStyle = '#e5e5e7';
+        ctx.fillRect(51, 51, 398, 198);
+        ctx.fillStyle = '#8e8e93';
+        ctx.fillRect(50, 50, 15, 200);
+        ctx.fillRect(435, 50, 15, 200);
+        ctx.fillStyle = '#1d1d1f';
+        ctx.font = '11px -apple-system';
+        ctx.fillText('+12V', 42, 45);
+        ctx.fillText('0V', 442, 45);
+        for (let v = 2; v <= 10; v += 2) {
+            let x = 50 + (400) * (1 - v/12);
+            ctx.beginPath();
+            ctx.setLineDash([4, 4]);
+            ctx.moveTo(x, 50);
+            ctx.lineTo(x, 250);
+            ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        let carriageY = 150 + (currentY / 6) * 100;
+        ctx.fillStyle = '#d1d1d6';
+        ctx.fillRect(60, carriageY - 5, 380, 8);
+        for (let i = 0; i < 5; i++) {
+            let x = 80 + i * 85;
+            ctx.fillStyle = '#1d1d1f';
+            ctx.fillRect(x - 3, carriageY - 12, 6, 18);
+            ctx.fillStyle = '#8e8e93';
+            ctx.beginPath();
+            ctx.arc(x, carriageY - 3, 5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function measure() { updateDisplay(); drawTank(); }
+    function home() { isScanning = false; currentY = 0; currentYIndex = 0; measure(); document.getElementById('progress').innerHTML = '0'; document.getElementById('progressBarFill').style.width = '0%'; document.getElementById('simStatus').innerHTML = 'READY'; document.getElementById('startBtn').innerHTML = 'Start Scan'; }
+    function reset() { home(); for (let i = 0; i < 5; i++) document.getElementById(`v${i+1}`).innerHTML = '0.00V'; }
+
+    function autoScan() {
+        if (!isScanning) return;
+        if (currentYIndex >= yPositions.length) {
+            isScanning = false;
+            document.getElementById('simStatus').innerHTML = 'COMPLETE';
+            document.getElementById('startBtn').innerHTML = 'Start Scan';
+            return;
+        }
+        currentY = yPositions[currentYIndex];
+        drawTank();
+        measure();
+        let progress = ((currentYIndex + 1) / yPositions.length) * 100;
+        document.getElementById('progress').innerHTML = Math.round(progress);
+        document.getElementById('progressBarFill').style.width = progress + '%';
+        currentYIndex++;
+        setTimeout(() => { if (isScanning) autoScan(); }, 600);
+    }
+
+    function startScan() {
+        if (isScanning) return;
+        isScanning = true;
+        currentYIndex = 0;
+        document.getElementById('simStatus').innerHTML = 'SCANNING';
+        document.getElementById('startBtn').innerHTML = 'Scanning...';
+        autoScan();
+    }
+
+    document.getElementById('startBtn').onclick = startScan;
+    document.getElementById('homeBtn').onclick = home;
+    document.getElementById('measureBtn').onclick = measure;
+    document.getElementById('resetBtn').onclick = reset;
+
+    drawTank();
+    measure();
+
+    function animate() { drawTank(); requestAnimationFrame(animate); }
+    animate();
+</script>
+</body>
+</html>
